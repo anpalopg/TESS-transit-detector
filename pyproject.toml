@@ -1,0 +1,42 @@
+[project]
+name = "tess"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "anpalopg", email = "andreap-lopezg@unilibre.edu.co" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "astropy>=7.2.4",
+    "astroquery>=0.4.12",
+    "batman-package>=2.5.3",
+    "celerite2>=0.3.3",
+    "h5py>=3.16.0",
+    "lightgbm>=4.7.0",
+    "lightkurve>=2.6.0",
+    "matplotlib>=3.11.2",
+    "numpy<2",
+    "pandas>=2.3.3",
+    "pyarrow>=26.0.1",
+    "pyvo>=1.10.0",
+    "scikit-learn>=1.10.0",
+    "scipy>=1.17.1",
+    "seaborn>=0.13.2",
+    "shap>=0.49.1",
+    "torch>=2.15.0",
+    "wotan>=2.1.2",
+]
+
+[project.scripts]
+tess = "tess:main"
+
+[build-system]
+requires = ["uv_build>=0.12.9,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyterlab>=4.7.0",
+]
