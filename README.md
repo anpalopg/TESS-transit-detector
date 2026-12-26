@@ -133,16 +133,21 @@ source .venv/bin/activate
 
 ### 4. Ejecutar el Proyecto
 
-Por ahora el trabajo se hace en el notebook [`preprocess.ipynb`](src/tess/notebooks/preprocess.ipynb). Ábrelo con el intérprete de `.venv` como kernel y ejecútalo de arriba abajo.
+La fase A (selección del dataset) está en el paquete `src/tess/acquisition/` y se ejecuta por pasos, desde la raíz del proyecto:
 
-> El notebook calcula la raíz del proyecto con `Path.cwd().parents[2]`, así que debe ejecutarse con el directorio de trabajo en `src/tess/notebooks`.
+```bash
+uv run python -m tess.acquisition.pipeline 0 1 2 3 4 5 6   # catálogos, muestra y etapas
+uv run python -m tess.acquisition.pipeline 7               # descarga de curvas (≈ 9,5 GB)
+uv run python -m tess.acquisition.pipeline 8 informe       # variabilidad, partición e informe
+```
 
-El notebook realiza, en orden:
+También se puede ejecutar paso a paso desde el notebook [`file_processing.ipynb`](src/tess/notebooks/file_processing.ipynb), con el intérprete de `.venv` como kernel. Cada paso imprime una tabla de comprobaciones (**PASA**, **AVISO** o **FALLA**), se detiene si alguna falla y se puede repetir sin duplicar datos.
 
-1. Consulta la tabla TOI por TAP y revisa sus columnas y valores nulos.
-2. Consulta en MAST las curvas SPOC de 2 minutos del sector 1.
-3. Descarga el catálogo TIC por lotes en `data/raw/catalogs/tic_lotes/`.
-4. Cruza TOI y TIC con el inventario y conserva solo los archivos `_lc.fits`.
+Pruebas:
+
+```bash
+uv run pytest
+```
 
 ---
 
@@ -150,7 +155,7 @@ El notebook realiza, en orden:
 
 El proyecto **no necesita claves de API ni variables de entorno**: MAST y el NASA Exoplanet Archive son de acceso público.
 
-Los parámetros que fijan una ejecución (sector, corte de magnitud, tamaño de lote, semilla) están por ahora al principio del notebook. Se trasladarán a un archivo de configuración cuando el código pase a módulos.
+Los parámetros que fijan una ejecución (sectores, semilla, tamaños de muestra, corte y estratos de magnitud, etapas, partición y clasificaciones TOI admitidas) se guardan en `data/manifests/config.json`, que el paso 0 crea con los valores de [`config.py`](src/tess/acquisition/config.py) si no existe.
 
 ---
 
@@ -161,27 +166,32 @@ TESS-transit-detector/
 ├── data/                       # no se versiona (ver .gitignore)
 │   ├── raw/
 │   │   ├── lightcurves/        # curvas FITS tal como se descargan
-│   │   └── catalogs/           # TOI, TCE/CDPP y TIC por lotes
-│   ├── interim/                # curvas limpias y normalizadas
+│   │   └── catalogs/           # scripts de sector y TIC por lotes
+│   ├── interim/                # variabilidad y, después, curvas limpias
 │   ├── processed/              # ventanas para los modelos
-│   └── manifests/              # inventario por sector
+│   └── manifests/              # config, inventario, muestra, descargas y partición
 ├── reports/
+│   ├── informe_adquisicion.md  # comprobaciones y decisiones de la fase A
 │   └── figures/                # figuras del artículo
 ├── src/
 │   └── tess/
-│       ├── acquisition/        # descarga y construcción del manifest
-│       ├── preprocess/         # limpieza y normalización
-│       ├── injection/          # inyección de tránsitos con batman
+│       ├── acquisition/        # fase A: inventario, TOI, TIC, muestra, descarga y partición
+│       ├── preprocess/         # limpieza y normalización (sin código todavía)
+│       ├── injection/          # inyección de tránsitos con batman (sin código todavía)
 │       ├── notebooks/
-│       │   └── preprocess.ipynb
+│       │   ├── file_processing.ipynb     # fase A: selección del dataset
+│       │   ├── file_cleanning.ipynb      # fase B: limpieza
+│       │   ├── file_normalization.ipynb  # fase C: normalización
+│       │   └── file_train_val.ipynb      # fase D: entrenamiento, validación y calibración
 │       └── __init__.py
+├── tests/                      # pruebas de la fase A
 ├── LICENSE
 ├── pyproject.toml
 ├── README.md
 └── uv.lock
 ```
 
-Los directorios `acquisition/`, `preprocess/` e `injection/` existen pero todavía no contienen código.
+Los directorios `preprocess/` e `injection/` existen pero todavía no contienen código. Los notebooks de las fases B, C y D solo tienen su descripción.
 
 ---
 
@@ -192,8 +202,9 @@ Los directorios `acquisition/`, `preprocess/` e `injection/` existen pero todav�
 1. **Inventario**: consulta MAST por sector, proveedor (SPOC), tipo (serie de tiempo) y cadencia de 2 minutos.
 2. **Etiquetas**: obtiene los TOI y sus clasificaciones (`CP`, `KP`, `PC`, `APC`, `FP`, `FA`) del NASA Exoplanet Archive.
 3. **Parámetros estelares**: consulta el TIC por lotes para obtener `Tmag`, `rad`, `mass`, `Teff` y `logg`.
-4. **Muestra y partición** *(en diseño)*: asignación única por TIC ID, con etapas anidadas de depuración, prototipo y final.
-5. **Descarga, limpieza, inyección, modelo y evaluación** *(planificado)*.
+4. **Muestra**: 5 000 estrellas con `Tmag` ≤ 13, repartidas por igual entre cinco estratos de magnitud: 4 800 sin TOI y 200 `toi_real` (clasificación única CP, KP, PC o APC). Etapas anidadas de depuración (200), prototipo (2 000) y final (5 000).
+5. **Descarga y partición**: una curva por estrella (sector elegido al azar) y partición por TIC ID en entrenamiento (60 %), validación (15 %), calibración (15 %) y prueba (10 %). `toi_real` queda como conjunto aparte.
+6. **Limpieza, inyección, modelo y evaluación** *(planificado)*.
 
 ### Datos del sector 1 (verificados)
 
@@ -208,7 +219,8 @@ El inventario de MAST coincide estrella por estrella con el script oficial `tess
 
 ### Recursos Útiles
 
-- Notebook de preprocesado: [`preprocess.ipynb`](src/tess/notebooks/preprocess.ipynb)
+- Notebook de la fase A: [`file_processing.ipynb`](src/tess/notebooks/file_processing.ipynb)
+- Informe de la fase A: [`informe_adquisicion.md`](reports/informe_adquisicion.md)
 - [MAST — API de consultas](https://mast.stsci.edu/api/v0/_services.html)
 - [NASA Exoplanet Archive — servicio TAP](https://exoplanetarchive.ipac.caltech.edu/docs/TAP/usingTAP.html)
 - [Descargas masivas de TESS](https://archive.stsci.edu/tess/bulk_downloads/bulk_downloads_ffi-tp-lc-dv.html)
@@ -235,19 +247,20 @@ El inventario de MAST coincide estrella por estrella con el script oficial `tess
 
 Este repositorio está en desarrollo temprano.
 
-**Hecho**
-- Estructura de directorios del proyecto.
-- Inventario del sector 1 con clasificación TOI y parámetros TIC.
+**Hecho (fase A)**
+- Inventario de 16 sectores, tabla TOI, catálogo TIC y muestra de 5 000 estrellas.
+- Descarga de las 5 000 curvas, con validación de cada archivo.
+- Variabilidad por estrella y partición por TIC ID, fijada antes de cualquier inyección.
+- Código en módulos con pruebas.
 
 **En curso**
-- Diseño de la muestra y de la partición por estrella.
+- Diseño de la limpieza (fase B): máscaras de calidad, huecos, rampas y fulguraciones, validadas con tránsitos inyectados.
 
 **Pendiente**
-- Descarga de curvas de luz con reanudación y registro.
-- Limpieza y normalización, verificadas con tránsitos inyectados.
-- Entrenamiento de la TCN y de los árboles de decisión.
-- Calibración del umbral y evaluación por estrato.
-- Paso del código del notebook a módulos con pruebas.
+- Normalización (fase C).
+- Entrenamiento de la TCN y de los árboles de decisión, y calibración del umbral (fase D).
+- Evaluación por estrato de magnitud y variabilidad.
+- Decidir cómo estimar la duración del tránsito cuando faltan masa o radio en el TIC.
 
 ---
 
