@@ -34,6 +34,18 @@ Salidas: `data/interim/limpias/<tic>.npz` y `data/interim/clasica/<tic>.npz`.
 | Filas marcadas por estrella < 1 % (5.000) | 22 estrellas lo superan, máximo 2,18 % | **NO PASA** |
 | Tests | 19 de 19 | PASA |
 
+### Confirmación independiente (300 estrellas fuera de las 5.000, configuración vigente, una sola medición)
+
+| Criterio | Resultado | Estado |
+|---|---|---|
+| Filas perdidas; hash distinto; máxima mediana | 0; 0; < 0,000001 ppm | PASA |
+| Puntos en tránsito marcados, lejos de huecos | 0,027 % (cerca de huecos: 18,2 %) | PASA |
+| Retención hasta 4 h, ventanas de 2 y 3 d | 0,953 a 0,997 | PASA |
+| Fulguraciones recuperadas; cubiertas | 96,2 %; 90,3 % | PASA |
+| Filas marcadas por estrella < 1 % | TIC 435881139: 1,57 % (fulgurante real) | **FALLA** |
+
+A 8 / 12 h la retención fue 0,887 / 0,810 (2 d) y 0,931 / 0,885 (3 d). Se omitieron 6 estrellas por amplitud (no revisadas). Revisión visual de las 10 con más marcas (figura `figures/confirmacion_independiente_top10.png`): 9 con fulguraciones claras o plausibles y 1 con marcas sobre variabilidad lenta (TIC 53121677).
+
 ### Límites conocidos
 
 - **Tránsitos largos en la rama clásica.** Retención en confirmación a 8 / 12 h: 0,885 / 0,807 con 2 d y 0,930 / 0,887 con 3 d. Con 0,5 y 1 d cae mucho antes.
@@ -41,7 +53,7 @@ Salidas: `data/interim/limpias/<tic>.npz` y `data/interim/clasica/<tic>.npz`.
 - **Pulsantes.** La regla del 20 % omite 66 de 5.000 estrellas, con 0 filas marcadas en ellas. No se revisaron: si tienen fulguraciones reales, quedan sin marcar.
 - **Falso positivo conocido:** final de segmento en TIC 378812108. Puede haber otros sin revisar.
 - **Las 22 estrellas sobre el 1 %** se revisaron a ojo y son fulgurantes; no hay etiquetas que lo confirmen.
-- **Independencia de la evidencia.** La regla de pulsantes se diseñó conociendo las estrellas mal marcadas. La confirmación fue independiente para el detector anterior a esa regla; su repetición con la regla no lo es.
+- **Independencia de la evidencia.** La regla de pulsantes se diseñó conociendo las estrellas mal marcadas. La repetición sobre las 268 curvas con la regla no es independiente; la evidencia independiente de la configuración vigente es la confirmación de 300 estrellas.
 - Las inyecciones de tránsitos no se midieron sobre las 2.000 ni las 5.000. El modelo usa disco uniforme y tránsitos centrales.
 
 ### Cambios de criterio hechos después de ver datos
@@ -57,11 +69,13 @@ Salidas: `data/interim/limpias/<tic>.npz` y `data/interim/clasica/<tic>.npz`.
 
 Aprobadas durante el trabajo: los cambios de criterio de fulguraciones (criterios v3), el detector de dos filtros y no marcar las pulsantes.
 
-Pendientes de aceptación explícita antes de la fase C:
+Aceptadas por el usuario el 2026-12-26, antes de la fase C:
 
 1. Los criterios vigentes como criterios de cierre de la fase B.
 2. El límite de la rama clásica a 8 y 12 h.
-3. Que 22 estrellas fulgurantes superen el 1 %.
+3. Que las estrellas fulgurantes superen el 1 % (22 de las 5.000 y 1 de las 300 independientes).
+
+Motivo: la confirmación independiente con 300 estrellas pasa todo salvo una estrella fulgurante real.
 
 ### Embudo por conjunto (5.000)
 
@@ -290,3 +304,17 @@ Configuración `cd564561b8d57e0f`. Depuración y confirmación (repetida como co
 - Filas de fulguración: 22.238 (antes 27.030). Filas válidas: 83,06 %.
 - Estrellas con >= 1 % de filas marcadas: 22, máximo 2,18 %. Son las 22 fulgurantes revisadas a ojo; ninguna quedó omitida. El límite de 1 % por estrella sigue sin cumplirse para ellas, porque son fulgurantes reales.
 - No se revisaron las 66 omitidas: si alguna tiene fulguraciones reales, quedan sin marcar.
+
+## Confirmación independiente (fijada el 2026-12-26 21:27, antes de descargar)
+
+**Muestra:** 300 estrellas candidatas de la fase A que no están entre las 5.000: sin TOI, Tmag <= 13, repartidas por estrato de magnitud, semilla (42, 2). Curvas en `data/raw/lightcurves_confirmacion/`, aparte. No entran en la partición.
+
+**Configuración:** la vigente (`cd564561b8d57e0f`), sin cambios.
+
+**Criterios:** los vigentes del resumen (tronco común, retención hasta 4 h con 2 y 3 d, fulguraciones recuperadas y cubiertas, máximo 1 % de filas por estrella, filas, mediana y hash). El de 1 % por estrella se mantiene aunque puede fallar por una fulgurante real. Además, revisión visual de las 10 estrellas con más marcas, sin umbral.
+
+**Regla:** se mide una sola vez. Si algo falla, se informa como FALLA y no se ajusta nada con estas curvas.
+
+## Resultado de la confirmación independiente
+
+Medida una vez: pasan todos los criterios salvo el de 1 % por estrella (TIC 435881139, 1,57 %, fulgurante real según revisión visual). No se ajustó nada. Cifras en el resumen.
